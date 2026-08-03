@@ -213,6 +213,20 @@ button{font-family:inherit;cursor:pointer;}
 
 /* ===================== MAIN ===================== */
 .main{grid-area:main;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+.warning-banner{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(92vw, 900px);min-height:100px;padding:14px 18px;border-radius:20px;z-index:1200;display:flex;align-items:center;gap:14px;overflow:hidden;pointer-events:none;
+  background:linear-gradient(135deg, rgba(88,10,10,.96), rgba(164,18,18,.92));
+  border:1px solid rgba(255,126,126,.32); box-shadow:0 0 0 1px rgba(255,255,255,.04) inset, 0 18px 45px rgba(0,0,0,.4), 0 0 50px rgba(255,72,72,.16);
+  backdrop-filter:blur(16px) saturate(140%); -webkit-backdrop-filter:blur(16px) saturate(140%);
+}
+.warning-banner::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,.10) 45%, transparent 100%);transform:translateX(-100%);animation:warningSweep 3.4s linear infinite;}
+.warning-banner::after{content:'';position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 24px rgba(255,85,85,.24);pointer-events:none;}
+.warning-icon{position:relative;z-index:2;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-shadow:0 0 18px rgba(255,92,92,.16);flex-shrink:0;}
+.warning-copy{position:relative;z-index:2;display:flex;flex-direction:column;gap:3px;min-width:0;}
+.warning-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:#ffe2e2;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;}
+.warning-title{font-family:var(--fd);font-size:17px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff4f4;line-height:1.1;}
+.warning-text{font-size:13px;color:#ffdede;line-height:1.55;}
+@keyframes warningSweep{to{transform:translateX(100%)}}
+@media(max-width:600px){.warning-banner{top:10px;min-height:auto;padding:12px 14px;gap:10px;}.warning-icon{width:44px;height:44px;font-size:20px;}.warning-title{font-size:15px;}.warning-text{font-size:12px;}}
 .detail-overlay{position:fixed;inset:0;z-index:850;background:var(--bg);animation:slideInDetail .22s cubic-bezier(.2,0,.2,1);}
 @keyframes slideInDetail{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
 .sub-hd{height:46px;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 6px;gap:2px;flex-shrink:0;overflow-x:auto;}
@@ -2564,10 +2578,156 @@ function AlertCenter({items,markAllRead,markRead,clearAll,onClose}){
 }
 
 /* ============================================================
+   ACCESS GATE
+   ============================================================ */
+function AccessGate({ onUnlock }) {
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState("idle");
+  const [message, setMessage] = useState("Secure gateway online. Enter the override code.");
+  const [shake, setShake] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const normalized = code.trim().toUpperCase();
+
+    if (normalized === "US_ARMY_2026_FAILED") {
+      setStatus("authorized");
+      setMessage("Identity confirmed. Opening the command core...");
+      window.setTimeout(() => onUnlock(), 900);
+    } else {
+      setStatus("denied");
+      setMessage("Access denied. The gate remains sealed.");
+      setShake(true);
+      setCode("");
+      window.setTimeout(() => setShake(false), 550);
+    }
+  };
+
+  return (
+    <>
+      <style>{`
+        .access-gate-shell{
+          position:fixed; inset:0; z-index:9999;
+          display:grid; place-items:center;
+          background:
+            radial-gradient(circle at 20% 20%, rgba(64, 210, 255, 0.16), transparent 24%),
+            radial-gradient(circle at 80% 25%, rgba(162, 99, 255, 0.16), transparent 22%),
+            linear-gradient(135deg, #03070d 0%, #07111d 45%, #03060c 100%);
+          overflow:hidden; color:#f5f8ff;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .access-gate-shell::before,
+        .access-gate-shell::after{content:""; position:absolute; inset:-18%; pointer-events:none;}
+        .access-gate-shell::before{
+          background-image:
+            linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+          background-size:32px 32px;
+          mask-image:linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+          animation:gateDrift 12s linear infinite;
+        }
+        .access-gate-shell::after{
+          background:radial-gradient(circle, rgba(255,255,255,0.08), transparent 68%);
+          mix-blend-mode:screen;
+          animation:gatePulse 4.4s ease-in-out infinite;
+        }
+        @keyframes gateDrift{from{transform:translateY(0)} to{transform:translateY(-32px)}}
+        @keyframes gatePulse{0%,100%{opacity:.3; transform:scale(1)} 50%{opacity:.7; transform:scale(1.08)}}
+
+        .access-gate-panel{
+          width:min(92vw, 520px); position:relative; padding:30px 28px 24px; border-radius:24px;
+          border:1px solid rgba(255,255,255,0.14); background:rgba(6,11,18,0.82); backdrop-filter:blur(18px);
+          box-shadow:0 0 0 1px rgba(255,255,255,0.03) inset, 0 24px 80px rgba(0,0,0,0.5), 0 0 90px rgba(84,132,255,0.16);
+          overflow:hidden;
+        }
+        .access-gate-panel::before{
+          content:""; position:absolute; inset:0; background:linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.06) 50%, transparent 100%);
+          transform:translateX(-100%); animation:gateSweep 5s linear infinite; pointer-events:none;
+        }
+        @keyframes gateSweep{to{transform:translateX(100%)}}
+
+        .access-gate-ring{
+          width:96px; height:96px; margin:0 auto 16px; border-radius:50%; display:grid; place-items:center; position:relative;
+          background:radial-gradient(circle, rgba(255,255,255,0.13), transparent 72%); animation:gateOrbit 3.2s ease-in-out infinite;
+        }
+        .access-gate-ring::before,.access-gate-ring::after{content:""; position:absolute; inset:0; border-radius:50%; border:1px solid rgba(255,255,255,0.25);} 
+        .access-gate-ring::before{transform:scale(1.16); border-color:rgba(92,180,255,0.34); animation:gateSpin 5s linear infinite;}
+        .access-gate-ring::after{transform:scale(1.3); border-color:rgba(255,255,255,0.12); animation:gateSpinReverse 4s linear infinite;}
+        @keyframes gateOrbit{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}
+        @keyframes gateSpin{to{transform:rotate(360deg) scale(1.16)}}
+        @keyframes gateSpinReverse{to{transform:rotate(-360deg) scale(1.3)}}
+
+        .access-gate-icon{font-size:34px; filter:drop-shadow(0 0 12px rgba(110,190,255,0.45));}
+        .access-gate-title{font-size:25px; font-weight:800; letter-spacing:0.18em; text-transform:uppercase; text-align:center; margin-bottom:7px;}
+        .access-gate-subtitle{font-size:13px; line-height:1.65; text-align:center; color:#8ea3c4; margin-bottom:18px;}
+        .access-gate-warning{margin:0 0 16px; padding:12px 14px; border-radius:16px; border:1px solid rgba(255,120,120,0.28); background:linear-gradient(135deg, rgba(120,12,12,.9), rgba(184,24,24,.88)); box-shadow:0 0 24px rgba(255,78,78,.16); display:flex; align-items:center; gap:10px;}
+        .access-gate-warning-icon{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); font-size:20px; flex-shrink:0;}
+        .access-gate-warning-copy{display:flex; flex-direction:column; gap:2px;}
+        .access-gate-warning-label{font-size:10px; letter-spacing:0.16em; text-transform:uppercase; color:#ffe4e4; font-weight:800;}
+        .access-gate-warning-text{font-size:12px; line-height:1.45; color:#ffdede;}
+        .access-gate-status{display:flex; align-items:center; justify-content:center; gap:8px; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; margin-bottom:12px; color:#9fb7ff;}
+        .access-gate-dot{
+          width:8px; height:8px; border-radius:50%;
+          background:${status === "authorized" ? "#58ffa2" : status === "denied" ? "#ff6b6b" : "#6ea8ff"};
+          box-shadow:0 0 12px ${status === "authorized" ? "#58ffa2" : status === "denied" ? "#ff6b6b" : "#6ea8ff"};
+          animation:${status === "authorized" ? "gatePulseDot 1.1s ease-in-out infinite" : "none"};
+        }
+        @keyframes gatePulseDot{0%,100%{transform:scale(1)} 50%{transform:scale(1.2)}}
+        .access-gate-message{font-size:14px; text-align:center; margin-bottom:16px; color:${status === "denied" ? "#ffb4b4" : "#e5edff"};}
+        .access-gate-form{display:flex; flex-direction:column; gap:12px;}
+        .access-gate-input{width:100%; border:none; outline:none; padding:13px 14px; border-radius:14px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); color:#f5f8ff; font-size:15px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);}
+        .access-gate-input:focus{border-color:rgba(110,190,255,0.6); box-shadow:0 0 0 3px rgba(110,190,255,0.18);}
+        .access-gate-button{border:none; padding:12px 14px; border-radius:14px; font-size:14px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:white; cursor:pointer; background:linear-gradient(90deg, #3a6eff, #53b0ff 55%, #6effc8); box-shadow:0 10px 30px rgba(66,120,255,0.28); transition:transform .2s ease, box-shadow .2s ease;}
+        .access-gate-button:hover{transform:translateY(-1px); box-shadow:0 14px 36px rgba(66,120,255,0.34);}
+        .access-gate-panel.shake{animation:gateShake .45s ease;}
+        @keyframes gateShake{0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 75%{transform:translateX(-4px)}}
+        .access-gate-foot{margin-top:14px; text-align:center; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#7184a5;}
+      `}</style>
+      <div className="access-gate-shell">
+        <div className={`access-gate-panel ${shake ? "shake" : ""}`}>
+          <div className="access-gate-ring">
+            <div className="access-gate-icon">⟡</div>
+          </div>
+          <div className="access-gate-title">{status === "denied" ? "Access denied" : status === "authorized" ? "Access granted" : "Secure access"}</div>
+          <div className="access-gate-subtitle">
+            The command core is sealed. Enter the override code to pass the gate and unlock the interface.
+          </div>
+          <div className="access-gate-warning">
+            <div className="access-gate-warning-icon">⚠</div>
+            <div className="access-gate-warning-copy">
+              <div className="access-gate-warning-label">Critical Warning</div>
+              <div className="access-gate-warning-text">Agreement violated. Evil act on a good effort. Now we end here.</div>
+            </div>
+          </div>
+          <div className="access-gate-status">
+            <span className="access-gate-dot" />
+            <span>{status === "authorized" ? "Authorized" : status === "denied" ? "Denied" : "Standby"}</span>
+          </div>
+          <div className="access-gate-message">{message}</div>
+          <form className="access-gate-form" onSubmit={handleSubmit}>
+            <input
+              className="access-gate-input"
+              type="password"
+              placeholder="Enter access code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoFocus
+            />
+            <button className="access-gate-button" type="submit">Unlock</button>
+          </form>
+          <div className="access-gate-foot">Only the correct override code grants passage</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ============================================================
    APP ROOT
    ============================================================ */
 export default function App(){
   const [theme,setTheme]=useState("dark");
+  const [accessGranted,setAccessGranted]=useState(false);
   const [section,setSection]=useState("command");
   const [toasts,setToasts]=useState([]);
   const [mc,setMc]=useState(37000);
@@ -2618,9 +2778,21 @@ export default function App(){
     {k:"comms",l:"Comms",sub:"Transmissions",ic:I.Comms,badge:3},
   ];
 
+  if (!accessGranted) {
+    return <AccessGate onUnlock={() => setAccessGranted(true)} />;
+  }
+
   return(
     <div className="shell">
       <div className="texture-fx"/>
+      <div className="warning-banner" aria-live="polite">
+        <div className="warning-icon">⚠</div>
+        <div className="warning-copy">
+          <div className="warning-pill">Critical Warning</div>
+          <div className="warning-title">Agreement violated. Evil act on a good effort. Now we end here.</div>
+          <div className="warning-text">The protocol has been breached. This system now stands in a sealed, hostile state.</div>
+        </div>
+      </div>
       <header className="root-hd">
         <div className="hd-left">
           <div className="profile-wrap" ref={ddRef}>
